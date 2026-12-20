@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Historische Postkarten aus Altenbeken – Digitale Ausstellung</title>
+  <style>
+    :root {
+      --bg: #f6f3ed;
+      --surface: #fffdf9;
+      --surface-alt: #eee9df;
+      --text: #222428;
+      --muted: #5a5d64;
+      --accent: #234663;
+      --accent-dark: #19344a;
+      --bronze: #8c6239;
+      --bronze-soft: #f1e6d8;
+      --border: #ddd5c7;
+      --shadow: 0 6px 24px rgba(34, 36, 40, 0.08);
+      --radius: 12px;
+      --font-serif: Georgia, "Times New Roman", serif;
+      --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    button:focus-visible, input:focus-visible, a:focus-visible {
+      outline: 3px solid rgba(35, 70, 99, 0.45);
+      outline-offset: 2px;
+    }
+
+    .container { width: min(1240px, 100% - 2rem); margin-inline: auto; }
+
+    /* ===== HEADER ===== */
+    .site-header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 2rem 0 1.4rem;
+    }
+    .header-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 1rem;
+    }
+    .eyebrow {
+      font-size: 0.78rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--bronze);
+      font-weight: 700;
+      margin: 0 0 0.4rem;
+    }
+    .site-header h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(1.7rem, 3.2vw, 2.5rem);
+      line-height: 1.15;
+      margin: 0;
+    }
+    .subtitle { margin: 0.5rem 0 0; color: var(--muted); max-width: 65ch; font-size: 0.98rem; }
+    .count-badge {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      padding: 0.4rem 0.85rem;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    /* ===== LEGAL BANNER ===== */
+    .legal-banner { background: #efeae0; border-bottom: 1px solid var(--border); font-size: 0.86rem; }
+    .legal-banner details { padding: 0.65rem 0; }
+    .legal-banner summary {
+      cursor: pointer; list-style: none; display: flex; align-items: center;
+      justify-content: space-between; gap: 0.75rem; font-weight: 600;
+    }
+    .legal-banner summary::-webkit-details-marker { display: none; }
+    .legal-banner summary .toggle-hint { font-size: 0.78rem; color: var(--accent); white-space: nowrap; }
+    .legal-banner p { margin: 0.6rem 0 0.2rem; color: #3a3d42; max-width: 85ch; }
+
+    /* ===== CONTROLS ===== */
+    .controls-wrap {
+      position: sticky; top: 0; z-index: 30;
+      background: rgba(246, 243, 237, 0.94); backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border); padding: 0.85rem 0;
+    }
+    .controls { display: flex; flex-direction: column; gap: 0.75rem; }
+    .search-row { display: flex; align-items: center; gap: 0.75rem; justify-content: space-between; flex-wrap: wrap; }
+    .search-box { position: relative; flex: 1 1 320px; max-width: 480px; }
+    .search-box input {
+      width: 100%; padding: 0.65rem 2.2rem 0.65rem 2.3rem;
+      border-radius: 999px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--text); font-size: 0.94rem;
+    }
+    .search-icon { position: absolute; left: 0.85rem; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+    .search-clear {
+      position: absolute; right: 0.55rem; top: 50%; transform: translateY(-50%);
+      background: transparent; border: none; color: var(--muted); font-size: 1.1rem; cursor: pointer; display: none;
+    }
+    .search-clear.visible { display: inline-block; }
+    .result-info { font-size: 0.85rem; color: var(--muted); }
+    .filter-bar { display: flex; gap: 0.5rem; overflow-x: auto; padding-bottom: 0.2rem; -webkit-overflow-scrolling: touch; }
+    .filter-btn {
+      flex: 0 0 auto; border: 1px solid var(--border); background: var(--surface); color: var(--text);
+      padding: 0.48rem 0.9rem; border-radius: 999px; font-size: 0.85rem; font-weight: 500; cursor: pointer; white-space: nowrap;
+    }
+    .filter-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .filter-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+    /* ===== GALLERY ===== */
+    main { padding: 1.6rem 0 2.5rem; }
+    .empty-state {
+      text-align: center; padding: 3rem 1.5rem; background: var(--surface);
+      border: 1px dashed var(--border); border-radius: var(--radius); color: var(--muted);
+    }
+
+    .gallery-desktop { display: grid; grid-template-columns: repeat(auto-fill, minmax(275px, 1fr)); gap: 1.4rem; }
+    .gallery-mobile { display: none; }
+
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      overflow: hidden; box-shadow: var(--shadow); display: flex; flex-direction: column;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .card:hover { transform: translateY(-2px); box-shadow: 0 10px 28px rgba(34, 36, 40, 0.12); }
+
+    .flip-scene { perspective: 1200px; background: #e6e0d5; aspect-ratio: 3 / 2; position: relative; cursor: pointer; }
+    .flip-inner { width: 100%; height: 100%; position: relative; transform-style: preserve-3d; transition: transform 0.6s cubic-bezier(0.25, 0.8, 0.25, 1); }
+    .flip-scene.is-flipped .flip-inner { transform: rotateY(180deg); }
+    .flip-face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; overflow: hidden; background: #e8e2d7; }
+    .flip-face.back { transform: rotateY(180deg); }
+    .flip-face img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+    .side-pill {
+      position: absolute; top: 0.6rem; left: 0.6rem;
+      background: rgba(34, 36, 40, 0.75); color: #fff; font-size: 0.7rem; font-weight: 600;
+      padding: 0.2rem 0.55rem; border-radius: 999px; pointer-events: none;
+    }
+
+    .card-body { padding: 0.95rem 1rem 1rem; display: flex; flex-direction: column; gap: 0.45rem; flex: 1; }
+    .card-meta-top { display: flex; justify-content: space-between; font-size: 0.78rem; color: var(--bronze); font-weight: 700; }
+    .card-title { font-family: var(--font-serif); font-size: 1.05rem; line-height: 1.3; margin: 0; }
+    .card-desc { margin: 0; font-size: 0.84rem; color: var(--muted); }
+    .card-origin { font-size: 0.78rem; color: #46494f; background: var(--surface-alt); padding: 0.28rem 0.55rem; border-radius: 6px; }
+    .card-actions { margin-top: auto; padding-top: 0.65rem; display: flex; gap: 0.5rem; }
+
+    .btn {
+      border: 1px solid var(--border); background: var(--surface); color: var(--text);
+      padding: 0.46rem 0.75rem; border-radius: 8px; font-size: 0.82rem; font-weight: 600;
+      cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem;
+    }
+    .btn:hover { border-color: var(--accent); color: var(--accent); }
+    .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn-primary:hover { background: var(--accent-dark); color: #fff; }
+    .card-actions .btn { flex: 1; }
+
+    /* ===== MOBILE INSTAGRAM SWIPE FEED (< 768px) ===== */
+    @media (max-width: 767px) {
+      .container { width: 100%; padding-inline: 0.9rem; }
+      .site-header { padding: 1.4rem 0 1rem; }
+      .gallery-desktop { display: none; }
+      .gallery-mobile { display: flex; flex-direction: column; gap: 1.25rem; margin-inline: -0.9rem; }
+
+      .m-card { background: var(--surface); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+      .m-card-header { display: flex; justify-content: space-between; align-items: center; padding: 0.7rem 0.9rem; gap: 0.5rem; }
+      .m-card-title { font-family: var(--font-serif); font-size: 1rem; margin: 0; }
+      .m-card-sub { font-size: 0.76rem; color: var(--muted); }
+
+      .m-carousel {
+        display: flex; overflow-x: auto; scroll-snap-type: x mandatory;
+        scroll-behavior: smooth; -webkit-overflow-scrolling: touch; scrollbar-width: none;
+      }
+      .m-carousel::-webkit-scrollbar { display: none; }
+      .m-slide { flex: 0 0 100%; scroll-snap-align: center; position: relative; aspect-ratio: 3 / 2; background: #e8e2d7; }
+      .m-slide img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+      .m-dots { display: flex; justify-content: center; gap: 0.45rem; padding: 0.6rem 0 0.2rem; }
+      .m-dot { width: 7px; height: 7px; border-radius: 50%; background: #cbc2b3; transition: transform 0.2s ease, background 0.2s ease; }
+      .m-dot.active { background: var(--accent); transform: scale(1.25); }
+      .m-swipe-hint { text-align: center; font-size: 0.72rem; color: var(--muted); margin-bottom: 0.35rem; }
+      .m-card-body { padding: 0.35rem 0.9rem 0.95rem; }
+      .m-origin { font-size: 0.76rem; color: var(--bronze); font-weight: 600; }
+    }
+
+    /* ===== CTA & LEGAL & FOOTER ===== */
+    .cta-section {
+      margin: 2.5rem 0 1.5rem; background: linear-gradient(135deg, #234663 0%, #1c364d 100%);
+      color: #fff; border-radius: var(--radius); padding: 2rem; box-shadow: var(--shadow);
+    }
+    .cta-grid { display: grid; grid-template-columns: 1.5fr 1fr; gap: 1.5rem; align-items: center; }
+    @media (max-width: 767px) { .cta-section { padding: 1.4rem; } .cta-grid { grid-template-columns: 1fr; } }
+    .cta-section .eyebrow { color: #e6c9a2; }
+    .cta-section h2 { font-family: var(--font-serif); font-size: clamp(1.35rem, 2.4vw, 1.8rem); margin: 0 0 0.65rem; }
+    .cta-section p { margin: 0 0 0.75rem; color: rgba(255, 255, 255, 0.92); font-size: 0.95rem; }
+    .cta-actions { display: flex; flex-direction: column; gap: 0.7rem; }
+    .btn-light { background: #fff; color: var(--accent-dark); padding: 0.72rem 1.1rem; border-radius: 8px; font-weight: 700; text-align: center; }
+    .btn-outline-light { background: transparent; color: #fff; border: 1.5px solid rgba(255, 255, 255, 0.7); padding: 0.7rem 1.1rem; border-radius: 8px; font-weight: 600; text-align: center; }
+
+    .legal-section {
+      background: var(--bronze-soft); border: 1px solid #dfc9ae; border-radius: var(--radius);
+      padding: 1.2rem 1.4rem; margin: 1.5rem 0 2rem; font-size: 0.88rem; color: #3b3024;
+    }
+    .legal-section h3 { margin: 0 0 0.45rem; font-size: 0.96rem; color: var(--bronze); }
+    .legal-section p { margin: 0; }
+
+    .site-footer { background: var(--surface); border-top: 1px solid var(--border); padding: 2rem 0 2.5rem; font-size: 0.88rem; color: var(--muted); }
+    .footer-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1.5rem; }
+    .footer-box { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 1rem 1.1rem; }
+    .footer-box strong { display: block; color: var(--text); margin-bottom: 0.25rem; }
+    .logo-placeholder {
+      margin-top: 0.65rem; padding: 0.55rem 0.75rem; border: 1px dashed #bdb3a3;
+      border-radius: 6px; font-size: 0.76rem; background: var(--surface); text-align: center;
+    }
+    .footer-bottom {
+      margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--border);
+      display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.75rem; font-size: 0.8rem;
+    }
+
+    /* ===== LIGHTBOX ===== */
+    .lightbox {
+      position: fixed; inset: 0; z-index: 100; background: rgba(18, 20, 24, 0.84);
+      backdrop-filter: blur(4px); display: none; align-items: center; justify-content: center; padding: 1rem;
+    }
+    .lightbox.open { display: flex; }
+    .lb-dialog {
+      background: var(--surface); width: min(1080px, 100%); max-height: 92vh; border-radius: 14px;
+      overflow: hidden; display: grid; grid-template-columns: 1.45fr 1fr; position: relative;
+    }
+    @media (max-width: 860px) { .lb-dialog { grid-template-columns: 1fr; overflow-y: auto; } }
+    .lb-media { background: #1a1c20; display: flex; flex-direction: column; justify-content: space-between; padding: 1rem; min-height: 300px; }
+    .lb-img-stage { flex: 1; display: flex; align-items: center; justify-content: center; overflow: auto; cursor: zoom-in; }
+    .lb-img-stage.zoomed { cursor: zoom-out; }
+    .lb-img-stage img { max-width: 100%; max-height: 64vh; object-fit: contain; transition: transform 0.25s ease; }
+    .lb-img-stage.zoomed img { transform: scale(1.75); }
+    .lb-toolbar { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; padding-top: 0.75rem; }
+    .lb-toolbar .btn { background: rgba(255, 255, 255, 0.12); border-color: rgba(255, 255, 255, 0.25); color: #fff; }
+    .lb-info { padding: 1.4rem 1.5rem; overflow-y: auto; display: flex; flex-direction: column; gap: 0.85rem; }
+    .lb-close {
+      position: absolute; top: 0.7rem; right: 0.7rem; z-index: 5; width: 36px; height: 36px;
+      border-radius: 50%; border: 1px solid var(--border); background: var(--surface); font-size: 1.25rem; cursor: pointer;
+    }
+    .lb-info h2 { font-family: var(--font-serif); font-size: 1.35rem; margin: 0; padding-right: 2rem; }
+    .sig-chip { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.8rem; background: var(--surface-alt); border: 1px solid var(--border); padding: 0.2rem 0.55rem; border-radius: 6px; }
+    .meta-list { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 0.35rem 0.85rem; font-size: 0.86rem; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); padding: 0.75rem 0; }
+    .meta-list dt { font-weight: 700; color: var(--muted); }
+    .meta-list dd { margin: 0; }
+    .tag-list { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+    .tag { font-size: 0.74rem; background: #e9f0f6; color: var(--accent); padding: 0.16rem 0.5rem; border-radius: 999px; font-weight: 600; }
+  </style>
+</head>
+<body>
+
+  <header class="site-header">
+    <div class="container">
+      <div class="header-top">
+        <div>
+          <p class="eyebrow">Digitale Ausstellung · Heimat- und Geschichtsverein Altenbeken e.V.</p>
+          <h1>Historische Postkarten aus Altenbeken</h1>
+          <p class="subtitle">
+            41 historische Ansichtskarten (82 Aufnahmen mit Vorder- und Rückseite aus <code>images/IMG_9170</code> bis <code>IMG_9251</code>).
+          </p>
+        </div>
+        <div class="count-badge" id="totalBadge">41 Postkarten</div>
+      </div>
+    </div>
+  </header>
+
+  <div class="legal-banner">
+    <div class="container">
+      <details>
+        <summary>
+          <span>ℹ️ Nutzungshinweis für Forschung &amp; Lehre (§ 86 StGB)</span>
+          <span class="toggle-hint">Hinweis anzeigen / verbergen</span>
+        </summary>
+        <p>
+          Die Bilder dieser Sammlung dienen ausschließlich als Quelle für Forschung und Lehre an Schulen, Universitäten und anderen Bildungseinrichtungen (gem. § 86 StGB). Mit der Nutzung der Datenbank erklären Sie sich einverstanden, sie zu keinem anderen Zweck zu verwenden. Veröffentlichungen bedürfen der Genehmigung. Die Inhalte der abgebildeten historischen Postkarten spiegeln nicht die politischen, religiösen und sozialen Auffassungen der Mitarbeitenden des Archivs wider.
+        </p>
+      </details>
+    </div>
+  </div>
+
+  <div class="controls-wrap">
+    <div class="container controls">
+      <div class="search-row">
+        <div class="search-box">
+          <span class="search-icon" aria-hidden="true">⌕</span>
+          <input type="search" id="searchInput" placeholder="Suche nach Signatur, IMG-Nummer, Titel oder Kategorie …" aria-label="Postkarten durchsuchen" />
+          <button type="button" class="search-clear" id="searchClear" aria-label="Suche leeren">×</button>
+        </div>
+        <div class="result-info" id="resultInfo"></div>
+      </div>
+      <nav class="filter-bar" id="filterBar" aria-label="Kategorien filtern"></nav>
+    </div>
+  </div>
+
+  <main class="container">
+    <section id="galleryDesktop" class="gallery-desktop" aria-label="Postkarten-Galerie (Desktop)"></section>
+    <section id="galleryMobile" class="gallery-mobile" aria-label="Postkarten-Feed (Mobil)"></section>
+    <div id="emptyState" class="empty-state" hidden>Keine Postkarten gefunden.</div>
+
+    <section class="cta-section" aria-labelledby="cta-heading">
+      <div class="cta-grid">
+        <div>
+          <p class="eyebrow">Mitmachen &amp; Bewahren</p>
+          <h2 id="cta-heading">Unterstützen Sie unsere digitale Ortsgeschichte</h2>
+          <p>
+            Werden Sie Mitglied im <strong>Heimat- und Geschichtsverein Altenbeken e.V.</strong>, um solche Projekte auch zukünftig zu ermöglichen.
+          </p>
+          <p>
+            Sie haben weitere Ansichtskarten im Privatbesitz? <strong>Die Originale dürfen Sie behalten</strong> – wir freuen uns über Scans, Fotografien oder digitale Reproduktionen. Die Herkunft privater Ansichtskarten wird prominent erwähnt.
+          </p>
+        </div>
+        <div class="cta-actions">
+          <a class="btn-light" href="mailto:vorstand@heimatverein-altenbeken.de?subject=Mitgliedschaft%20Heimat-%20und%20Geschichtsverein%20Altenbeken">Mitglied im Verein werden</a>
+          <a class="btn-outline-light" href="mailto:archiv@heimatverein-altenbeken.de?subject=Postkarten-Scan%20Altenbeken">Scan / Foto einsenden</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="legal-section" id="nutzungshinweis">
+      <h3>Rechtlicher Nutzungshinweis (§ 86 StGB)</h3>
+      <p>
+        Die Bilder dieser Sammlung dienen ausschließlich als Quelle für Forschung und Lehre an Schulen, Universitäten und anderen Bildungseinrichtungen (gem. § 86 StGB). Mit der Nutzung der Datenbank erklären Sie sich einverstanden, sie zu keinem anderen Zweck zu verwenden. Veröffentlichungen bedürfen der Genehmigung. Die Inhalte der abgebildeten historischen Postkarten spiegeln nicht die politischen, religiösen und sozialen Auffassungen der Mitarbeitenden des Archivs wider.
+      </p>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-box">
+          <strong>Kuratiert von</strong>
+          Heimat- und Geschichtsverein Altenbeken e.V.<br />
+          <a href="#nutzungshinweis">Nutzungshinweise (§ 86 StGB)</a>
+          <div class="logo-placeholder">[Platzhalter für Vereinslogo / Link]</div>
+        </div>
+        <div class="footer-box">
+          <strong>Finanziell gefördert durch</strong>
+          Heimat-Scheck des Landes Nordrhein-Westfalen (NRW)
+          <div class="logo-placeholder">[Platzhalter für Förderlogo „Heimat-Scheck NRW“]</div>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>© 2026 Heimat- und Geschichtsverein Altenbeken e.V.</span>
+        <span>GitHub Pages · 41 Karten (IMG_9170–IMG_9251)</span>
+      </div>
+    </div>
+  </footer>
+
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-labelledby="lbTitle" aria-hidden="true">
+    <div class="lb-dialog">
+      <button type="button" class="lb-close" id="lbClose" aria-label="Detailansicht schließen">×</button>
+      <div class="lb-media">
+        <div class="lb-img-stage" id="lbStage" title="Klicken zum Zoomen">
+          <img id="lbImage" src="" alt="" />
+        </div>
+        <div class="lb-toolbar">
+          <button type="button" class="btn" id="lbPrev">← Zurück</button>
+          <button type="button" class="btn" id="lbFlip">↻ Rückseite zeigen</button>
+          <button type="button" class="btn" id="lbZoom">🔍 Zoom</button>
+          <button type="button" class="btn" id="lbNext">Weiter →</button>
+        </div>
+      </div>
+      <div class="lb-info">
+        <div style="display:flex; gap:0.5rem; flex-wrap:wrap; align-items:center;">
+          <span class="sig-chip" id="lbSignatur"></span>
+          <button type="button" class="btn" id="lbCopySig" style="padding:0.2rem 0.55rem; font-size:0.75rem;">Signatur kopieren</button>
+        </div>
+        <h2 id="lbTitle"></h2>
+        <div class="tag-list" id="lbTags"></div>
+        <dl class="meta-list" id="lbMeta"></dl>
+        <p id="lbDesc" style="margin:0; font-size:0.9rem;"></p>
+        <a href="#nutzungshinweis" id="lbLegalLink" style="font-size:0.82rem; margin-top:auto;">→ Rechtliche Nutzungshinweise (§ 86 StGB)</a>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // PAARWEISE GENERIERUNG: 82 Dateien (IMG_9170 - IMG_9251) => 41 Postkarten
+    // 9170 = Vorne, 9171 = Hinten, 9172 = Vorne, 9173 = Hinten ...
+    // =========================================================================
+    const START_NUM = 9170;
+    const CARD_COUNT = 41; // 41 * 2 = 82 Bilder (IMG_9170 bis IMG_9251)
+    const IMAGE_EXT = "jpg"; // Falls Dateien .JPG (Großbuchstaben) heißen, ggf. anpassen
+
+    // Optional: Einzelne Karten nachträglich benennen oder kategorisieren
+    const METADATA_OVERRIDES = {
+      // 1: { titel: "Viadukt Altenbeken", kategorie: ["Viadukt"], jahr: "ca. 1910", herkunft: "Vereinsarchiv" }
+    };
+
+    const KATEGORIEN = [
+      "Alle",
+      "Viadukt",
+      "Bahnhof",
+      "Gaststätten",
+      "Collagen / Mehrbildkarten",
+      "Sonstige / Ortsansichten"
+    ];
+
+    const postkarten = Array.from({ length: CARD_COUNT }, (_, i) => {
+      const id = i + 1;
+      const numVorne = START_NUM + i * 2;
+      const numHinten = numVorne + 1;
+      const signatur = `ABK-${String(id).padStart(3, "0")}`;
+      const base = {
+        id,
+        signatur,
+        titel: `Postkarte ${signatur} (IMG_${numVorne} / IMG_${numHinten})`,
+        jahr: "",
+        kategorie: ["Sonstige / Ortsansichten"],
+        bildVorne: `images/IMG_${numVorne}.${IMAGE_EXT}`,
+        bildHinten: `images/IMG_${numHinten}.${IMAGE_EXT}`,
+        beschreibung: `Vorderseite: IMG_${numVorne}.${IMAGE_EXT} · Rückseite: IMG_${numHinten}.${IMAGE_EXT}`,
+        herkunft: "Archiv des Heimat- und Geschichtsvereins Altenbeken e.V.",
+        verlag: "",
+        datumStempel: "",
+        teilmotive: []
+      };
+      return { ...base, ...(METADATA_OVERRIDES[id] || {}) };
+    });
+
+    function escapeAttr(str) {
+      return String(str || "").replace(/[<>&"]/g, c => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;" }[c]));
+    }
+
+    function createFallbackDataUri(label, sub) {
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400"><rect width="600" height="400" fill="#e9e2d6"/><text x="300" y="190" text-anchor="middle" font-family="Georgia,serif" font-size="22" fill="#234663">${escapeAttr(label)}</text><text x="300" y="224" text-anchor="middle" font-family="sans-serif" font-size="14" fill="#8c6239">${escapeAttr(sub)}</text></svg>`;
+      return "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(svg);
+    }
+
+    let activeCategory = "Alle";
+    let searchQuery = "";
+    let filteredCards = [...postkarten];
+    let currentLbIndex = -1;
+    let lbShowBack = false;
+    let lbZoomed = false;
+
+    const filterBar = document.getElementById("filterBar");
+    const searchInput = document.getElementById("searchInput");
+    const searchClear = document.getElementById("searchClear");
+    const resultInfo = document.getElementById("resultInfo");
+    const totalBadge = document.getElementById("totalBadge");
+    const galleryDesktop = document.getElementById("galleryDesktop");
+    const galleryMobile = document.getElementById("galleryMobile");
+    const emptyState = document.getElementById("emptyState");
+
+    function getCategories(card) {
+      return Array.isArray(card.kategorie) ? card.kategorie : [card.kategorie];
+    }
+
+    function applyFilters() {
+      const q = searchQuery.trim().toLowerCase();
+      filteredCards = postkarten.filter(card => {
+        const catOk = activeCategory === "Alle" || getCategories(card).includes(activeCategory);
+        if (!catOk) return false;
+        if (!q) return true;
+        const hay = [
+          card.titel, card.signatur, card.jahr, card.beschreibung,
+          card.bildVorne, card.bildHinten, card.herkunft, ...(card.teilmotive || [])
+        ].join(" ").toLowerCase();
+        return hay.includes(q);
+      });
+
+      renderFilterBar();
+      renderGalleries();
+      totalBadge.textContent = `${postkarten.length} Postkarten`;
+      resultInfo.textContent = `${filteredCards.length} von ${postkarten.length} angezeigt`;
+      emptyState.hidden = filteredCards.length > 0;
+    }
+
+    function renderFilterBar() {
+      filterBar.innerHTML = "";
+      KATEGORIEN.forEach(cat => {
+        const count = cat === "Alle"
+          ? postkarten.length
+          : postkarten.filter(c => getCategories(c).includes(cat)).length;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "filter-btn" + (activeCategory === cat ? " active" : "");
+        btn.textContent = `${cat} (${count})`;
+        btn.addEventListener("click", () => { activeCategory = cat; applyFilters(); });
+        filterBar.appendChild(btn);
+      });
+    }
+
+    function renderGalleries() {
+      galleryDesktop.innerHTML = "";
+      galleryMobile.innerHTML = "";
+
+      filteredCards.forEach((card, index) => {
+        // Desktop
+        const dCard = document.createElement("article");
+        dCard.className = "card";
+
+        const scene = document.createElement("div");
+        scene.className = "flip-scene";
+        scene.innerHTML = `
+          <div class="flip-inner">
+            <div class="flip-face front">
+              <img src="${escapeAttr(card.bildVorne)}" alt="${escapeAttr(card.titel)} – Vorderseite" loading="lazy" />
+              <span class="side-pill">Vorderseite</span>
+            </div>
+            <div class="flip-face back">
+              <img src="${escapeAttr(card.bildHinten)}" alt="${escapeAttr(card.titel)} – Rückseite" loading="lazy" />
+              <span class="side-pill">Rückseite</span>
+            </div>
+          </div>
+        `;
+        const [imgV, imgH] = scene.querySelectorAll("img");
+        imgV.addEventListener("error", () => { imgV.src = createFallbackDataUri(card.signatur, "Vorderseite fehlt"); }, { once: true });
+        imgH.addEventListener("error", () => { imgH.src = createFallbackDataUri(card.signatur, "Rückseite fehlt"); }, { once: true });
+        scene.addEventListener("click", () => openLightbox(index));
+
+        const body = document.createElement("div");
+        body.className = "card-body";
+        body.innerHTML = `
+          <div class="card-meta-top"><span>${card.signatur}</span><span>${card.jahr || ""}</span></div>
+          <h3 class="card-title">${card.titel}</h3>
+          <p class="card-desc">${card.beschreibung}</p>
+          <div class="card-origin"><strong>Herkunft:</strong> ${card.herkunft}</div>
+          <div class="card-actions">
+            <button type="button" class="btn js-flip">↻ Wenden</button>
+            <button type="button" class="btn btn-primary js-open">Details</button>
+          </div>
+        `;
+        const flipBtn = body.querySelector(".js-flip");
+        flipBtn.addEventListener("click", () => {
+          const flipped = scene.classList.toggle("is-flipped");
+          flipBtn.textContent = flipped ? "↻ Vorderseite" : "↻ Wenden";
+        });
+        body.querySelector(".js-open").addEventListener("click", () => openLightbox(index));
+
+        dCard.append(scene, body);
+        galleryDesktop.appendChild(dCard);
+
+        // Mobile Instagram Swipe-Feed
+        const mCard = document.createElement("article");
+        mCard.className = "m-card";
+        mCard.innerHTML = `
+          <div class="m-card-header">
+            <div>
+              <h3 class="m-card-title">${card.titel}</h3>
+              <div class="m-card-sub">${card.signatur} · ${card.herkunft}</div>
+            </div>
+            <button type="button" class="btn js-m-open" style="padding:0.35rem 0.65rem; font-size:0.78rem;">Details</button>
+          </div>
+          <div class="m-carousel">
+            <div class="m-slide">
+              <img src="${escapeAttr(card.bildVorne)}" alt="${escapeAttr(card.titel)} – Vorderseite" loading="lazy" />
+              <span class="side-pill">Vorderseite (1/2)</span>
+            </div>
+            <div class="m-slide">
+              <img src="${escapeAttr(card.bildHinten)}" alt="${escapeAttr(card.titel)} – Rückseite" loading="lazy" />
+              <span class="side-pill">Rückseite (2/2)</span>
+            </div>
+          </div>
+          <div class="m-dots"><span class="m-dot active"></span><span class="m-dot"></span></div>
+          <div class="m-swipe-hint">← Zum Wenden wischen →</div>
+          <div class="m-card-body">
+            <span class="m-origin">${card.beschreibung}</span>
+          </div>
+        `;
+        const [mImgV, mImgH] = mCard.querySelectorAll("img");
+        mImgV.addEventListener("error", () => { mImgV.src = createFallbackDataUri(card.signatur, "Vorderseite fehlt"); }, { once: true });
+        mImgH.addEventListener("error", () => { mImgH.src = createFallbackDataUri(card.signatur, "Rückseite fehlt"); }, { once: true });
+
+        const carousel = mCard.querySelector(".m-carousel");
+        const dots = mCard.querySelectorAll(".m-dot");
+        carousel.addEventListener("scroll", () => {
+          const isSecond = carousel.scrollLeft > carousel.clientWidth * 0.45;
+          dots[0].classList.toggle("active", !isSecond);
+          dots[1].classList.toggle("active", isSecond);
+        }, { passive: true });
+
+        mCard.querySelector(".js-m-open").addEventListener("click", () => openLightbox(index));
+        galleryMobile.appendChild(mCard);
+      });
+    }
+
+    // Lightbox
+    const lightbox = document.getElementById("lightbox");
+    const lbImage = document.getElementById("lbImage");
+    const lbStage = document.getElementById("lbStage");
+    const lbTitle = document.getElementById("lbTitle");
+    const lbSignatur = document.getElementById("lbSignatur");
+    const lbCopySig = document.getElementById("lbCopySig");
+    const lbTags = document.getElementById("lbTags");
+    const lbMeta = document.getElementById("lbMeta");
+    const lbDesc = document.getElementById("lbDesc");
+    const lbFlip = document.getElementById("lbFlip");
+    const lbZoom = document.getElementById("lbZoom");
+    const lbPrev = document.getElementById("lbPrev");
+    const lbNext = document.getElementById("lbNext");
+    const lbClose = document.getElementById("lbClose");
+    const lbLegalLink = document.getElementById("lbLegalLink");
+
+    function openLightbox(index) {
+      currentLbIndex = index; lbShowBack = false; lbZoomed = false;
+      updateLightbox();
+      lightbox.classList.add("open"); lightbox.setAttribute("aria-hidden", "false");
+      document.body.style.overflow = "hidden";
+    }
+    function closeLightbox() {
+      lightbox.classList.remove("open"); lightbox.setAttribute("aria-hidden", "true");
+      document.body.style.overflow = "";
+    }
+    function updateLightbox() {
+      const card = filteredCards[currentLbIndex];
+      if (!card) return;
+      lbImage.src = lbShowBack ? card.bildHinten : card.bildVorne;
+      lbImage.alt = `${card.titel} – ${lbShowBack ? "Rückseite" : "Vorderseite"}`;
+      lbImage.onerror = () => { lbImage.src = createFallbackDataUri(card.signatur, "Bild nicht gefunden"); };
+      lbFlip.textContent = lbShowBack ? "↻ Vorderseite zeigen" : "↻ Rückseite zeigen";
+      lbStage.classList.toggle("zoomed", lbZoomed);
+      lbZoom.textContent = lbZoomed ? "🔎 Zoom aus" : "🔍 Zoom";
+      lbSignatur.textContent = card.signatur;
+      lbTitle.textContent = card.titel;
+      lbTags.innerHTML = getCategories(card).map(c => `<span class="tag">${c}</span>`).join("");
+      lbMeta.innerHTML = [
+        ["Vorderseite", card.bildVorne],
+        ["Rückseite", card.bildHinten],
+        ["Herkunft", card.herkunft]
+      ].map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("");
+      lbDesc.textContent = card.beschreibung;
+    }
+
+    lbFlip.addEventListener("click", () => { lbShowBack = !lbShowBack; updateLightbox(); });
+    lbZoom.addEventListener("click", () => { lbZoomed = !lbZoomed; updateLightbox(); });
+    lbStage.addEventListener("click", () => { lbZoomed = !lbZoomed; updateLightbox(); });
+    lbPrev.addEventListener("click", () => { currentLbIndex = (currentLbIndex - 1 + filteredCards.length) % filteredCards.length; lbShowBack = false; lbZoomed = false; updateLightbox(); });
+    lbNext.addEventListener("click", () => { currentLbIndex = (currentLbIndex + 1) % filteredCards.length; lbShowBack = false; lbZoomed = false; updateLightbox(); });
+    lbClose.addEventListener("click", closeLightbox);
+    lbLegalLink.addEventListener("click", closeLightbox);
+    lightbox.addEventListener("click", e => { if (e.target === lightbox) closeLightbox(); });
+    lbCopySig.addEventListener("click", () => navigator.clipboard?.writeText(lbSignatur.textContent));
+
+    document.addEventListener("keydown", e => {
+      if (!lightbox.classList.contains("open")) return;
+      if (e.key === "Escape") closeLightbox();
+      if (e.key === "ArrowLeft") lbPrev.click();
+      if (e.key === "ArrowRight") lbNext.click();
+    });
+
+    searchInput.addEventListener("input", () => {
+      searchQuery = searchInput.value;
+      searchClear.classList.toggle("visible", searchQuery.length > 0);
+      applyFilters();
+    });
+    searchClear.addEventListener("click", () => {
+      searchInput.value = ""; searchQuery = ""; searchClear.classList.remove("visible"); applyFilters();
+    });
+
+    applyFilters();
+  </script>
+</body>
+</html>
